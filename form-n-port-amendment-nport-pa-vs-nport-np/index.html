@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>NPORT-P vs NPORT-P/A &amp; NPORT-NP XML Filing Rules Guide</title>
+  <meta name="description" content="Compare SEC Form NPORT-P, NPORT-P/A amendment, and NPORT-NP filing rules, conditional XML fields, CCC masking, and EDGAR TEST filing checks.">
+  <link rel="canonical" href="https://nportxml.deepfundai.com/form-n-port-amendment-nport-pa-vs-nport-np/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="NPORT-P vs NPORT-P/A &amp; NPORT-NP XML Filing Rules Guide">
+  <meta property="og:description" content="Compare SEC Form NPORT-P, NPORT-P/A amendment, and NPORT-NP filing rules, conditional XML fields, CCC masking, and EDGAR TEST filing checks.">
+  <meta property="og:url" content="https://nportxml.deepfundai.com/form-n-port-amendment-nport-pa-vs-nport-np/">
+  <meta property="og:image" content="https://nportxml.deepfundai.com/og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NPORT-P vs NPORT-P/A &amp; NPORT-NP XML Filing Rules Guide">
+  <meta name="twitter:description" content="Compare SEC Form NPORT-P, NPORT-P/A amendment, and NPORT-NP filing rules, conditional XML fields, CCC masking, and EDGAR TEST filing checks.">
+  <meta name="twitter:image" content="https://nportxml.deepfundai.com/og-cover.jpg">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f3d6e'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='monospace' font-weight='900' font-size='18' fill='%23ffffff'%3ENP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../styles-base.css">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap site-header-inner">
+      <a class="brand" href="../"><span class="brand-mark">NPXML</span><span>NPORTXML Local</span><span class="brand-sub">SEC v1.13 / Rel 25.1</span></a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a class="btn btn-primary" href="../">Open Workbench</a>
+        <a class="btn btn-secondary" href="../nport-p-xsd-validation-errors-lei-cusip/">XSD Errors Guide</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="seo-main">
+    <div class="callout-box" role="note">
+      Independent offline utility — not affiliated with, endorsed by, or operated by the U.S. Securities and Exchange Commission (SEC) or EDGAR. Always verify submission type rules on sec.gov and run an EDGAR TEST submission before LIVE filing.
+    </div>
+
+    <section class="seo-hero">
+      <h1>NPORT-P vs. NPORT-P/A, NPORT-NP &amp; NPORT-NP/A XML Rules</h1>
+      <p>Switching between public, non-public, and amended Form N-PORT filings changes strict header dependencies in <code>eis_NPORT_Filer.xsd</code> (v1.13). Leaving stale amendment or confidentiality flags behind triggers immediate EDGAR rejection.</p>
+    </section>
+
+    <article class="seo-card">
+      <h2>1. Submission Type Matrix &amp; Conditional Field Coupling</h2>
+      <table class="seo-table">
+        <thead>
+          <tr><th><code>&lt;submissionType&gt;</code></th><th><code>&lt;isConfidential&gt;</code></th><th><code>&lt;accessionNumber&gt;</code></th><th>Primary Filing Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>NPORT-P</code></td><td><code>false</code> (locked)</td><td><strong>Must omit</strong></td><td>Public monthly portfolio holdings report (disseminated per SEC schedule).</td></tr>
+          <tr><td><code>NPORT-P/A</code></td><td><code>false</code> (locked)</td><td><strong>Required</strong> (up to 20 chars)</td><td>Amendment to a previously accepted <code>NPORT-P</code> filing.</td></tr>
+          <tr><td><code>NPORT-NP</code></td><td><code>true</code> (locked)</td><td><strong>Must omit</strong></td><td>Non-public monthly portfolio holdings report retained confidentially by SEC.</td></tr>
+          <tr><td><code>NPORT-NP/A</code></td><td><code>true</code> (locked)</td><td><strong>Required</strong> (up to 20 chars)</td><td>Amendment to a previously accepted <code>NPORT-NP</code> non-public filing.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>2. Crucial Header Rules &amp; PDF Table 3.4 Erratum</h2>
+      <ul>
+        <li><strong><code>accessionNumber</code> Pattern</strong>: Although SEC PDF Table 3.4 misprints max length as 10, the official XSD <code>ACCESSION_NUMBER_TYPE</code> pattern is <code>[0-9]{1,10}-[0-9]{1,2}-[0-9]{1,6}</code> (up to 20 characters). NPORTXML Local automatically clears and omits <code>accessionNumber</code> when switching back from <code>/A</code> to a base filing.</li>
+        <li><strong><code>seriesClassInfo</code> &amp; <code>confirmingCopyFlag</code></strong>: Filers with <code>invstCompanyType</code> in <code>{N-1A, N-3, N-4, N-6}</code> must provide <code>&lt;seriesClassInfo&gt;</code> (<code>seriesId</code> <code>S\d{9}</code> + unique <code>classId</code> <code>C\d{9}</code>); setting <code>confirmingCopyFlag=true</code> requires <code>&lt;fileNumber&gt;</code>.</li>
+        <li><strong>Notifications &amp; Part F Exhibits</strong>: <code>&lt;notificationEmailAddress&gt;</code> permits at most <strong>3</strong> addresses (<code>4..80</code> chars; duplicates trigger a warning). Optional Part F <code>&lt;documents&gt;</code> use <code>com:</code> tags and enforce strict EDGAR &le;32-char lowercase filenames.</li>
+        <li><strong>EDGAR <code>TEST</code> Default &amp; CCC Masking</strong>: NPORTXML Local defaults <code>&lt;liveTestFlag&gt;</code> to <code>TEST</code> so teams can validate on EDGAR FilerWeb or OnlineForms first, while masking <code>ccc</code> as <code>********</code> across UI previews, Audit CSVs, and A4 PDFs.</li>
+      </ul>
+
+      <div class="cta-box">
+        <a class="btn btn-primary" href="../">Build NPORT-P / P-A / NP XML</a>
+        <a class="btn btn-secondary" href="../sec-form-n-port-csv-to-xml/">CSV-to-XML Mapping Guide</a>
+        <a class="btn btn-secondary" href="../sec-n-port-xml-software-vs-offline-browser/">Compare Filing Options</a>
+      </div>
+    </article>
+
+    <aside class="matrix-card" aria-label="Related Offline SEC Filing Utility">
+      <h2>Related Offline SEC Investment Company Utility</h2>
+      <p>Preparing annual Form 24F-2NT or 24F-2NT/A fee amendments for registered open-end funds or UITs? Try <strong>EDGAR24F2 Local</strong> offline in browser RAM.</p>
+      <a class="btn btn-secondary" href="https://edgar24f2.deepfundai.com/" rel="noopener noreferrer">Open EDGAR24F2 Local (Form 24F-2)</a>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <nav class="site-nav" aria-label="Footer navigation">
+      <a href="../">NPORTXML Workbench</a>
+      <a href="../sec-form-n-port-csv-to-xml/">CSV to XML Guide</a>
+      <a href="../nport-p-xsd-validation-errors-lei-cusip/">LEI, CUSIP &amp; NAV Errors</a>
+      <a href="../sec-n-port-xml-software-vs-offline-browser/">Offline XML vs Software</a>
+      <a href="https://edgar24f2.deepfundai.com/" rel="noopener noreferrer">EDGAR24F2 Local</a>
+    </nav>
+    <p>Independent offline utility — not affiliated with the U.S. SEC or EDGAR. Always run an EDGAR TEST submission before LIVE filing. Support: <a href="mailto:support@deepfundai.com">support@deepfundai.com</a></p>
+  </footer>
+</body>
+</html>

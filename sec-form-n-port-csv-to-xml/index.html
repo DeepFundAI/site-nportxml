@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>SEC Form N-PORT CSV to XML v1.13 Mapping &amp; Build Guide</title>
+  <meta name="description" content="Step-by-step guide to mapping mutual fund and ETF holdings CSV columns into SEC Form N-PORT XML v1.13 without uploading non-public portfolios.">
+  <link rel="canonical" href="https://nportxml.deepfundai.com/sec-form-n-port-csv-to-xml/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="SEC Form N-PORT CSV to XML v1.13 Mapping &amp; Build Guide">
+  <meta property="og:description" content="Step-by-step guide to mapping mutual fund and ETF holdings CSV columns into SEC Form N-PORT XML v1.13 without uploading non-public portfolios.">
+  <meta property="og:url" content="https://nportxml.deepfundai.com/sec-form-n-port-csv-to-xml/">
+  <meta property="og:image" content="https://nportxml.deepfundai.com/og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SEC Form N-PORT CSV to XML v1.13 Mapping &amp; Build Guide">
+  <meta name="twitter:description" content="Step-by-step guide to mapping mutual fund and ETF holdings CSV columns into SEC Form N-PORT XML v1.13 without uploading non-public portfolios.">
+  <meta name="twitter:image" content="https://nportxml.deepfundai.com/og-cover.jpg">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f3d6e'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='monospace' font-weight='900' font-size='18' fill='%23ffffff'%3ENP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../styles-base.css">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap site-header-inner">
+      <a class="brand" href="../"><span class="brand-mark">NPXML</span><span>NPORTXML Local</span><span class="brand-sub">SEC v1.13 / Rel 25.1</span></a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a class="btn btn-primary" href="../">Open Workbench</a>
+        <a class="btn btn-secondary" href="../nport-p-xsd-validation-errors-lei-cusip/">XSD Errors Guide</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="seo-main">
+    <div class="callout-box" role="note">
+      Independent offline utility — not affiliated with, endorsed by, or operated by the U.S. Securities and Exchange Commission (SEC) or EDGAR. MVP v1.0.0 covers standard non-derivative holdings only and blocks out-of-scope derivatives/repos before export. Always run an EDGAR TEST submission before LIVE filing.
+    </div>
+
+    <section class="seo-hero">
+      <h1>SEC Form N-PORT CSV to XML v1.13 Offline Mapping &amp; Build Guide</h1>
+      <p>Convert monthly mutual fund, boutique ETF, and closed-end fund holdings spreadsheets into <strong>SEC EDGAR Form N-PORT XML Technical Specification v1.13 (March 2025 · EDGAR Release 25.1)</strong> strictly inside browser RAM under <code>CSP: connect-src 'none'</code> — keeping non-public portfolio schedules completely off third-party clouds.</p>
+    </section>
+
+    <article class="seo-card">
+      <h2>1. Five Official SEC XSD Schemas &amp; Namespaces</h2>
+      <p>Although the narrative PDF §7.2 text mistakenly states elements cannot carry namespaces, the compiled 5-XSD taxonomy (<code>elementFormDefault="qualified"</code>) and all six SEC sample files require exact namespace qualification: root <code>&lt;edgarSubmission xmlns="http://www.sec.gov/edgar/nport"&gt;</code>, <code>ncom:</code> prefixes inside <code>&lt;signature&gt;</code> (<code>eis_NPORT_common.xsd</code>), and <code>com:</code> prefixes inside optional Part F <code>&lt;documents&gt;</code> (<code>eis_Common.xsd</code>). Never emit <code>&lt;schemaVersion&gt;</code> or <code>&lt;?xml-stylesheet?&gt;</code> (EDGAR suspends stylesheet processing instructions).</p>
+
+      <h2>2. CSV Columns Mapped to Part A, Part B &amp; Part C XML Nodes</h2>
+      <table class="seo-table">
+        <thead>
+          <tr><th>N-PORT Section</th><th>Key CSV / Form Fields</th><th>Required SEC v1.13 XML Structure</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Header &amp; Part A (<code>&lt;genInfo&gt;</code>)</td><td><code>regCik</code>, <code>ccc</code> (8 non-space), <code>regLei</code>, address, <code>seriesId</code>, <code>repPdEnd</code>, <code>repPdDate</code></td><td><code>regLei</code> must be strict 20-char LEI (no <code>N/A</code>); US uses <code>&lt;regStateConditional regCountry="US" regState="US-XX"/&gt;</code>, foreign uses <code>&lt;regCountry&gt;</code>.</td></tr>
+          <tr><td>Part B (<code>&lt;fundInfo&gt;</code>)</td><td><code>totAssets</code>, <code>totLiabs</code>, <code>netAssets</code>, returns, flows, B.11 Names Rule</td><td>Exact BigInt check <code>totAssets - totLiabs === netAssets</code>; v1.13 B.11 uses <code>term</code> (&le;100), <code>definitionofTerm</code> (&le;5000), <code>fundsEightyPercentBasket</code>.</td></tr>
+          <tr><td>Part C (<code>&lt;invstOrSec&gt;</code>)</td><td><code>name</code>, <code>lei</code>, <code>cusip</code>, <code>isin</code>/<code>ticker</code>, <code>balance</code>, <code>units</code>, <code>curCd</code>, <code>valUSD</code>, <code>pctVal</code></td><td>USD uses <code>&lt;curCd&gt;USD&lt;/curCd&gt;</code>; all 161 non-USD ISO currencies require <code>&lt;currencyConditional curCd="XXX" exchangeRt="..."/&gt;</code>; C.7 liquidity uses <code>&lt;fundCats&gt;</code>.</td></tr>
+          <tr><td>Part E &amp; Part F</td><td>Explanatory notes (<code>1..250</code>), <code>ncom:signature</code>, exhibit attachments</td><td>Optional <code>&lt;explntrNotes&gt;</code> (&le;5000 chars each); Part F <code>&lt;documents&gt;</code> enforces EDGAR &le;32-char lowercase filename rules.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>3. Transparent MVP v1.0.0 Scope &amp; Out-of-MVP Guard</h2>
+      <ul>
+        <li><strong>Supported Non-Derivative Holdings</strong>: Equity (<code>EC</code>/<code>EP</code>), Debt (<code>DBT</code> with optional C.9 non-convertible <code>&lt;debtSec&gt;</code>), Short-Term/ETF/Cash (<code>STIV</code>), Structured/Loan/ABS/Real Estate/Commodity (<code>SN</code>, <code>LON</code>, <code>ABS-*</code>, <code>COMM</code>, <code>RE</code>, <code>OTHER</code>), and mandatory C.12 <code>&lt;securityLending&gt;</code>.</li>
+        <li><strong>Explicitly Out of MVP (Blocked as FATAL)</strong>: Complex derivative subtrees (<code>C.11 &lt;derivativeInfo&gt;</code> and asset categories <code>DCO</code>/<code>DCR</code>/<code>DE</code>/<code>DFE</code>/<code>DIR</code>/<code>DO</code>), C.10 repurchase agreements, C.9 convertible debt reference instruments, B.3 DV01/CS01 risk matrices, B.4 non-cash collateral breakdowns, B.8–B.10 VaR/derivative exposure blocks, and Part D confidential miscellaneous schedules.</li>
+        <li><strong>Zero-Leak Audit Exports</strong>: Every export masks <code>ccc</code> as <code>********</code>, redacts accidental free-text PII while preserving CIK/LEI/CUSIP/ISIN and monetary numbers, and produces a formula-safe CSV plus an A4 Vector Audit PDF.</li>
+      </ul>
+
+      <div class="cta-box">
+        <a class="btn btn-primary" href="../">Open NPORTXML Local Workbench</a>
+        <a class="btn btn-secondary" href="../nport-p-xsd-validation-errors-lei-cusip/">LEI, CUSIP &amp; NAV Error Guide</a>
+        <a class="btn btn-secondary" href="../form-n-port-amendment-nport-pa-vs-nport-np/">NPORT-P vs P/A &amp; NP Rules</a>
+      </div>
+    </article>
+
+    <aside class="matrix-card" aria-label="Related Offline SEC Filing Utility">
+      <h2>Related Offline SEC Investment Company Utility</h2>
+      <p>Filing annual Form 24F-2 registration fee returns for the same registered fund complex? Use <strong>EDGAR24F2 Local</strong> — our 100% browser-local SEC Form 24F-2NT &amp; 24F-2NT/A multi-series XML v2.2 compiler with BigInt Section 6(b) fee math.</p>
+      <a class="btn btn-secondary" href="https://edgar24f2.deepfundai.com/" rel="noopener noreferrer">Open EDGAR24F2 Local (Form 24F-2)</a>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <nav class="site-nav" aria-label="Footer navigation">
+      <a href="../">NPORTXML Workbench</a>
+      <a href="../nport-p-xsd-validation-errors-lei-cusip/">LEI, CUSIP &amp; NAV Errors</a>
+      <a href="../form-n-port-amendment-nport-pa-vs-nport-np/">NPORT-P vs P/A &amp; NP</a>
+      <a href="../sec-n-port-xml-software-vs-offline-browser/">Offline XML vs Software</a>
+      <a href="https://edgar24f2.deepfundai.com/" rel="noopener noreferrer">EDGAR24F2 Local</a>
+    </nav>
+    <p>Independent offline utility — not affiliated with the U.S. SEC or EDGAR. Always run an EDGAR TEST submission before LIVE filing. Support: <a href="mailto:support@deepfundai.com">support@deepfundai.com</a></p>
+  </footer>
+</body>
+</html>

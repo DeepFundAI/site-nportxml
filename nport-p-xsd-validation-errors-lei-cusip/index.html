@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>NPORT-P XML Validation Errors: LEI, CUSIP &amp; NAV Checks</title>
+  <meta name="description" content="Fix common SEC Form N-PORT 5-XSD rejections: 20-char LEI rules, Excel stripped CUSIP leading zeros, valUSD vs totAssets balance &amp; pctVal math.">
+  <link rel="canonical" href="https://nportxml.deepfundai.com/nport-p-xsd-validation-errors-lei-cusip/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="NPORT-P XML Validation Errors: LEI, CUSIP &amp; NAV Checks">
+  <meta property="og:description" content="Fix common SEC Form N-PORT 5-XSD rejections: 20-char LEI rules, Excel stripped CUSIP leading zeros, valUSD vs totAssets balance &amp; pctVal math.">
+  <meta property="og:url" content="https://nportxml.deepfundai.com/nport-p-xsd-validation-errors-lei-cusip/">
+  <meta property="og:image" content="https://nportxml.deepfundai.com/og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NPORT-P XML Validation Errors: LEI, CUSIP &amp; NAV Checks">
+  <meta name="twitter:description" content="Fix common SEC Form N-PORT 5-XSD rejections: 20-char LEI rules, Excel stripped CUSIP leading zeros, valUSD vs totAssets balance &amp; pctVal math.">
+  <meta name="twitter:image" content="https://nportxml.deepfundai.com/og-cover.jpg">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f3d6e'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='monospace' font-weight='900' font-size='18' fill='%23ffffff'%3ENP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../styles-base.css">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap site-header-inner">
+      <a class="brand" href="../"><span class="brand-mark">NPXML</span><span>NPORTXML Local</span><span class="brand-sub">SEC v1.13 / Rel 25.1</span></a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a class="btn btn-primary" href="../">Open Workbench</a>
+        <a class="btn btn-secondary" href="../sec-form-n-port-csv-to-xml/">CSV Mapping Guide</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="seo-main">
+    <div class="callout-box" role="note">
+      Independent offline utility — not affiliated with, endorsed by, or operated by the U.S. Securities and Exchange Commission (SEC) or EDGAR. Always validate locally and run an EDGAR TEST submission before LIVE filing.
+    </div>
+
+    <section class="seo-hero">
+      <h1>Fixing SEC Form N-PORT 5-XSD Validation Errors: LEI, CUSIP, Currency &amp; NAV</h1>
+      <p>Most last-mile EDGAR suspensions on Form N-PORT come from subtle XSD type asymmetries, spreadsheet formatting corruption, or non-obvious choice groups in <strong>SEC Form N-PORT XML v1.13 (EDGAR Release 25.1)</strong>. Below are the exact rules enforced offline in NPORTXML Local.</p>
+    </section>
+
+    <article class="seo-card">
+      <h2>1. Top 8 Schema &amp; EDGAR Rejection Traps in N-PORT v1.13</h2>
+      <table class="seo-table">
+        <thead>
+          <tr><th>Field / Element</th><th>Frequent Failure Cause</th><th>Exact 5-XSD v1.13 Requirement</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>&lt;ccc&gt;</code></td><td>Copying SEC Sample 1–5's 10-char placeholder (e.g. <code>filerccc#1</code>) or whitespace</td><td><code>CCC_TYPE</code> requires exact <code>length=8</code> non-whitespace (<code>/^\S{8}$/</code>), &ge;1 digit, &ge;1 of <code>@ # $ *</code>.</td></tr>
+          <tr><td><code>&lt;regLei&gt;</code> vs <code>seriesLei</code></td><td>Entering <code>N/A</code> in <code>regLei</code> like holding LEIs</td><td><code>regLei</code> enforces strict <code>[0-9A-Z]{18}[0-9]{2}</code> (no <code>N/A</code>); only <code>seriesLei</code> and holding <code>lei</code> accept LEI, 10-digit RSSD, or <code>N/A</code>.</td></tr>
+          <tr><td><code>&lt;cusip&gt;</code> &amp; <code>&lt;isin&gt;</code></td><td>Excel stripping leading zeros (e.g. <code>037833100</code> becoming 8 digits)</td><td>9-char <code>[0-9A-Z]{5}[0-9A-Z#*@&amp;]{3}[0-9]</code> or <code>N/A</code>; at least one secondary identifier (<code>isin</code>/<code>ticker</code>/<code>other</code>) required.</td></tr>
+          <tr><td>Non-USD Currency</td><td>Putting <code>&lt;curCd&gt;EUR&lt;/curCd&gt;</code> directly on a foreign security</td><td><code>&lt;curCd&gt;</code> allows only <code>USD</code> or <code>N/A</code>; all 161 non-USD currencies MUST emit <code>&lt;currencyConditional curCd="EUR" exchangeRt="..."/&gt;</code>.</td></tr>
+          <tr><td>Item C.7 Liquidity</td><td>Emitting bare <code>&lt;fundCat&gt;HLI&lt;/fundCat&gt;</code></td><td>Standalone <code>&lt;fundCat&gt;</code> is <code>fixed="N/A"</code>; buckets (<code>HLI</code>/<code>MLI</code>/<code>LLI</code>/<code>ILI</code>) MUST wrap in <code>&lt;fundCats&gt;&lt;fundCat category="..." pct="..."/&gt;&lt;/fundCats&gt;</code>.</td></tr>
+          <tr><td>State &amp; Country Codes</td><td>2-letter US state or deprecated EDGAR country code (<code>C2..Y2</code>)</td><td>US registrants require 57 ISO <code>US-*</code> codes in <code>&lt;regStateConditional&gt;</code>; foreign uses 249 active ISO codes (23 obsolete codes rejected).</td></tr>
+          <tr><td>Part B NAV &amp; <code>pctVal</code></td><td>Float rounding drift, scientific notation, or <code>netAssets &lt;= 0</code></td><td>Exact BigInt check <code>totAssets - totLiabs === netAssets</code>, <code>DECIMAL_TYPE_24</code> (&le;24 digits), safe <code>pctVal = valUSD / netAssets * 100</code> guard.</td></tr>
+          <tr><td>Non-ASCII Text</td><td>Excel smart quotes, en/em dashes, NBSP, BOM, or stray <code>$</code></td><td>Auto-Rescue normalizes common typography with an audit log; any residual non-ASCII character triggers <code>FATAL</code>.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>2. Hard-Lock Pre-Export Protection</h2>
+      <p>Whenever any <code>FATAL</code> schema finding exists — including out-of-MVP derivative asset codes (<code>DCO</code>, <code>DCR</code>, <code>DE</code>, <code>DFE</code>, <code>DIR</code>, <code>DO</code>), invalid <code>DECIMAL_TYPE_24</code> inputs, or zero holdings on a non-cash fund — NPORTXML Local locks XML, Audit CSV, and A4 PDF downloads until every fatal finding is resolved and re-validated in browser RAM.</p>
+
+      <div class="cta-box">
+        <a class="btn btn-primary" href="../">Validate Portfolio CSV Offline</a>
+        <a class="btn btn-secondary" href="../sec-form-n-port-csv-to-xml/">CSV-to-XML Mapping Guide</a>
+        <a class="btn btn-secondary" href="../form-n-port-amendment-nport-pa-vs-nport-np/">NPORT-P vs P/A &amp; NP Rules</a>
+      </div>
+    </article>
+
+    <aside class="matrix-card" aria-label="Related Offline SEC Filing Utility">
+      <h2>Related Offline SEC Investment Company Utility</h2>
+      <p>Need offline XML compilation for annual fund share sales and Section 6(b) registration fee calculations? Try <strong>EDGAR24F2 Local</strong> for SEC Form 24F-2NT &amp; 24F-2NT/A.</p>
+      <a class="btn btn-secondary" href="https://edgar24f2.deepfundai.com/" rel="noopener noreferrer">Open EDGAR24F2 Local (Form 24F-2)</a>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <nav class="site-nav" aria-label="Footer navigation">
+      <a href="../">NPORTXML Workbench</a>
+      <a href="../sec-form-n-port-csv-to-xml/">CSV to XML Guide</a>
+      <a href="../form-n-port-amendment-nport-pa-vs-nport-np/">NPORT-P vs P/A &amp; NP</a>
+      <a href="../sec-n-port-xml-software-vs-offline-browser/">Offline XML vs Software</a>
+      <a href="https://edgar24f2.deepfundai.com/" rel="noopener noreferrer">EDGAR24F2 Local</a>
+    </nav>
+    <p>Independent offline utility — not affiliated with the U.S. SEC or EDGAR. Always run an EDGAR TEST submission before LIVE filing. Support: <a href="mailto:support@deepfundai.com">support@deepfundai.com</a></p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>NPORTXML Local — Offline SEC Form N-PORT XML Compiler</title>
+  <meta name="description" content="Convert monthly fund holdings CSV to SEC EDGAR Form N-PORT XML (v1.13) locally in your browser. 5-XSD checks, Decimal NAV balance &amp; audit PDF.">
+  <link rel="canonical" href="https://nportxml.deepfundai.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NPORTXML Local — Offline SEC Form N-PORT XML Compiler">
+  <meta property="og:description" content="Browser-local SEC EDGAR Form N-PORT XML v1.13 (Release 25.1) CSV-to-XML compiler, BigInt NAV reconciler, 5-XSD validator &amp; redacted A4 audit PDF.">
+  <meta property="og:url" content="https://nportxml.deepfundai.com/">
+  <meta property="og:image" content="https://nportxml.deepfundai.com/og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f3d6e'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='monospace' font-weight='900' font-size='18' fill='%23ffffff'%3ENP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles-base.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="./">
+        <span class="brand-mark">NPXML</span>
+        <span>NPORTXML Local</span>
+        <span class="brand-sub">v1.0.0 · SEC v1.13 / Rel 25.1</span>
+      </a>
+      <div class="topbar-actions">
+        <span class="pill pill-desktop" id="specPill">100% Browser-Local · connect-src 'none'</span>
+        <span class="pill pill-warn" id="statusPill">DIRTY · LOCKED</span>
+        <button type="button" class="btn btn-sm" id="btnPricing">Pricing ($59 / $69)</button>
+        <button type="button" class="btn btn-sm btn-danger" id="btnClearRam">Clear RAM</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <h1>SEC Form N-PORT XML v1.13 Offline Workbench (EDGAR Release 25.1 · 5-XSD)</h1>
+        <p>Zero-upload CSV-to-XML compiler for monthly fund filings (NPORT-P, NPORT-P/A, NPORT-NP, NPORT-NP/A). Enforces official 5-XSD constraints, BigInt Decimal NAV &amp; pctVal reconciliation, CUSIP/LEI checks, Unicode auto-rescue, masked CCC &amp; redacted A4 audit PDF.</p>
+      </div>
+    </section>
+
+    <div class="disclaimer-banner" role="note">
+      UNOFFICIAL INDEPENDENT TOOL — Not affiliated with the U.S. SEC or EDGAR. Zero portfolio data leaves browser RAM. Always run EDGAR TEST mode validation before LIVE submission.
+    </div>
+    <div class="scope-banner" role="note">
+      <strong>MVP v1.0.0 Scope:</strong> Covers standard non-derivative holdings (Equity EC/EP, Debt DBT non-convertible, STIV, SN, LON, ABS-*, COMM, RE, OTHER), Part A/B/C/E/Signature &amp; Part F exhibits. <strong>Out-of-MVP:</strong> Derivative subtrees (C.11, asset cats DCO/DCR/DE/DFE/DIR/DO), C.10 repos, C.9 convertible blocks, B.3 risk matrices, B.4 non-cash collateral breakdowns, B.8-B.10 VaR/deriv exposure, and Part D confidential misc schedules (blocked with clear FATAL guidance).
+    </div>
+
+    <section class="profile-bar" aria-label="Preset and quick validation controls">
+      <div class="profile-bar-left">
+        <div class="profile-control">
+          <label for="presetSelect">Compliant Preset:</label>
+          <select id="presetSelect" aria-label="Select built-in compliant synthetic preset"></select>
+        </div>
+        <button type="button" class="btn btn-sm" id="btnLoadPreset">Load Preset</button>
+        <button type="button" class="btn btn-sm" id="btnDownloadTemplateTop">Download CSV Template</button>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn btn-primary" id="btnValidateTop">Validate &amp; Auto-Rescue</button>
+      </div>
+    </section>
+
+    <div id="globalNotice" class="notice" hidden></div>
+
+    <nav class="tabs" role="tablist" aria-label="Workbench sections">
+      <button type="button" class="tab-btn active" id="tabBtnSetup" role="tab" aria-selected="true" data-tab="setup">1. Header, Part A &amp; Part B</button>
+      <button type="button" class="tab-btn" id="tabBtnHoldings" role="tab" aria-selected="false" data-tab="holdings">2. Part C Holdings, CSV, Part E &amp; F</button>
+      <button type="button" class="tab-btn" id="tabBtnAudit" role="tab" aria-selected="false" data-tab="audit">3. 5-XSD Audit, XML &amp; A4 PDF</button>
+    </nav>
+
+    <section id="panelSetup" role="tabpanel" aria-labelledby="tabBtnSetup"></section>
+    <section id="panelHoldings" role="tabpanel" aria-labelledby="tabBtnHoldings" hidden></section>
+    <section id="panelAudit" role="tabpanel" aria-labelledby="tabBtnAudit" hidden></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-links">
+        <a href="./sec-form-n-port-csv-to-xml/">Form N-PORT CSV to XML Guide</a>
+        <a href="./nport-p-xsd-validation-errors-lei-cusip/">NPORT-P LEI, CUSIP &amp; NAV Errors</a>
+        <a href="./form-n-port-amendment-nport-pa-vs-nport-np/">NPORT-P vs NPORT-P/A &amp; NPORT-NP</a>
+        <a href="./sec-n-port-xml-software-vs-offline-browser/">N-PORT Software vs Offline Tool</a>
+        <a href="https://edgar24f2.deepfundai.com/" rel="noopener">Sister Tool: EDGAR24F2 Local (Form 24F-2)</a>
+      </div>
+      <div>NPORTXML Local v1.0.0 · 100% browser-local static workbench · Support: <a href="mailto:support@deepfundai.com">support@deepfundai.com</a> · Free preview mode ($0 collected online).</div>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="pricingModal" role="dialog" aria-modal="true" aria-labelledby="pricingTitle" hidden>
+    <div class="modal-card">
+      <div class="card-head">
+        <h2 id="pricingTitle">NPORTXML Local — Transparent Licensing (Free Preview Active)</h2>
+        <button type="button" class="btn btn-sm" id="btnClosePricing" aria-label="Close pricing dialog">Close (Esc)</button>
+      </div>
+      <div class="notice notice-ok" id="pricingModeBanner">
+        Current launch phase: <strong>Free Preview (v1.0.0)</strong>. All offline CSV-to-XML compilation, 5-XSD validation, Decimal NAV balance checks, and redacted A4 audit PDF exports are unlocked locally with $0 payment collection.
+      </div>
+      <div class="pricing-grid">
+        <div class="price-tier">
+          <h4>Solo Fund</h4>
+          <div class="price-num">$59</div>
+          <ul>
+            <li>One-time offline commercial license for a single fund / ETF</li>
+            <li>Covers NPORT-P, NPORT-P/A, NPORT-NP &amp; NPORT-NP/A (v1.13)</li>
+            <li>100% browser RAM execution, zero non-public holdings upload</li>
+          </ul>
+        </div>
+        <div class="price-tier">
+          <h4>Boutique Fund Admin Batch</h4>
+          <div class="price-num">$69</div>
+          <ul>
+            <li>One-time license for unlimited series &amp; multi-fund monthly cycles</li>
+            <li>Batch CSV-to-XML, CUSIP/LEI auto-rescue &amp; redacted A4 audit packs</li>
+            <li>Priority SEC EDGAR Form N-PORT schema updates</li>
+          </ul>
+        </div>
+      </div>
+      <div class="toolbar">
+        <a class="btn btn-primary" id="btnInquiryMailto" href="mailto:support@deepfundai.com?subject=NPORTXML%20Local%20v1.0.0%20License%20Inquiry">Email License Inquiry</a>
+        <button type="button" class="btn" id="btnCopyInquiry">Copy License Inquiry Template</button>
+      </div>
+      <p class="field-hint" id="copyInquiryStatus"></p>
+      <div class="disclaimer-box">
+        Pure client-side static tool (<code>connect-src 'none'</code>). Online checkout is disabled during Free Preview. Press <strong>Escape</strong> to close.
+      </div>
+    </div>
+  </div>
+
+  <script src="./checkout-config.js"></script>
+  <script type="module" src="./src/app.mjs"></script>
+</body>
+</html>
