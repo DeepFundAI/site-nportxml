@@ -1,4 +1,4 @@
-// NPORTXML Local v1.0.0 — Official SEC Form N-PORT XML v1.13 (EDGAR Release 25.1) 5-XSD Canonical Specification.
+// NPORTXML Local v1.0.1 — Official SEC Form N-PORT XML v1.13 (EDGAR Release 25.1) 5-XSD Canonical Specification.
 
 export const SPEC_VERSION = '1.13';
 export const EDGAR_RELEASE = '25.1';

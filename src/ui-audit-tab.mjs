@@ -1,5 +1,5 @@
-// NPORTXML Local v1.0.0 — Tab 3: 5-XSD Validation Findings, Auto-Rescue Log, Masked XML Preview & Locked Exports.
-import { formatUsdScaled8, formatScaled8 } from './nport-math-pii.mjs';
+// NPORTXML Local v1.0.1 — Tab 3: 5-XSD Validation Findings, Auto-Rescue Log, Masked XML Preview & Locked Exports.
+import { formatUsdScaled8, formatScaled8, redactPiiInText } from './nport-math-pii.mjs';
 import { redactNportXmlPreview } from './nport-xml.mjs';
 import { esc } from './ui-helpers.mjs';
 
@@ -18,13 +18,14 @@ export function renderAuditTab(container, state, handlers) {
       <td data-label="Details">${esc(item.message)}</td>
     </tr>`).join('');
 
+  const ro = v?.redactOpts || {};
   const rescueRows = (v?.rescues || []).map((r) => `
     <tr>
       <td data-label="Rule" class="mono">${esc(r.code)}</td>
       <td data-label="Field" class="mono">${esc(`${r.scope}.${r.field}`)}</td>
-      <td data-label="Before" class="mono">${esc(r.before)}</td>
-      <td data-label="After" class="mono">${esc(r.after)}</td>
-      <td data-label="Note">${esc(r.note)}</td>
+      <td data-label="Before" class="mono">${esc(redactPiiInText(r.before, ro))}</td>
+      <td data-label="After" class="mono">${esc(redactPiiInText(r.after, ro))}</td>
+      <td data-label="Note">${esc(redactPiiInText(r.note, ro))}</td>
     </tr>`).join('');
 
   const previewXml = unlocked && state.lastXml ? redactNportXmlPreview(state.lastXml, v.redactOpts) : '';

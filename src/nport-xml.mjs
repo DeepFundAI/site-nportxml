@@ -1,4 +1,4 @@
-// NPORTXML Local v1.0.0 — 5-XSD Compliant SEC Form N-PORT v1.13 XML Emitter (Strict xs:sequence, Zero schemaVersion).
+// NPORTXML Local v1.0.1 — 5-XSD Compliant SEC Form N-PORT v1.13 XML Emitter (Strict xs:sequence, Zero schemaVersion).
 import { XML_NS, isAmendmentType, isConfidentialType } from './sec-nport-spec.mjs';
 import { redactPiiInText } from './nport-math-pii.mjs';
 import { syncConditionalFields } from './nport-state.mjs';

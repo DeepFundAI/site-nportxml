@@ -1,4 +1,4 @@
-// NPORTXML Local v1.0.0 — Part C (<invstOrSecs>) 5-XSD & BigInt pctVal Validator.
+// NPORTXML Local v1.0.1 — Part C (<invstOrSecs>) 5-XSD & BigInt pctVal Validator.
 import {
   XSD_PATTERNS, UNIT_TYPES, PAYOFF_PROFILES, FAIR_VALUE_LEVELS,
   MVP_ASSET_SET, OUT_OF_MVP_ASSET_SET, ISSUER_CATEGORY_SET,
@@ -18,7 +18,7 @@ export function validateHoldings(filing, findings, ro, netAssetsScaled8) {
     const r = rows[i];
     const sc = `holding[${i + 1}]`;
     if (r.outOfMvpFlag) {
-      pushFinding(findings, 'FATAL', 'OUT_OF_MVP_ROW', sc, 'outOfMvpFlag', `Row marked out-of-MVP (${r.outOfMvpFlag}): Part D / C.10 repos / C.11 derivatives / C.9 convertibles are unsupported in MVP v1.0.0.`, ro);
+      pushFinding(findings, 'FATAL', 'OUT_OF_MVP_ROW', sc, 'outOfMvpFlag', `Row marked out-of-MVP (${r.outOfMvpFlag}): Part D / C.10 repos / C.11 derivatives / C.9 convertibles are unsupported in MVP v1.0.1.`, ro);
     }
     checkAsciiText(findings, ro, sc, 'name', r.name, { required: true, maxLen: 150, nonEntity: true });
     if (!XSD_PATTERNS.leiRssNa.test(String(r.lei ?? ''))) {
@@ -89,7 +89,7 @@ export function validateHoldings(filing, findings, ro, netAssetsScaled8) {
       pushFinding(findings, 'FATAL', 'INVALID_PAYOFF', sc, 'payoffProfile', `payoffProfile must be one of ${PAYOFF_PROFILES.join(', ')}.`, ro);
     }
     if (OUT_OF_MVP_ASSET_SET.has(r.assetCat)) {
-      pushFinding(findings, 'FATAL', 'OUT_OF_MVP_DERIVATIVE', sc, 'assetCat', `Derivative asset category "${r.assetCat}" requires Item C.11 <derivativeInfo>, which is outside MVP v1.0.0 scope.`, ro);
+      pushFinding(findings, 'FATAL', 'OUT_OF_MVP_DERIVATIVE', sc, 'assetCat', `Derivative asset category "${r.assetCat}" requires Item C.11 <derivativeInfo>, which is outside MVP v1.0.1 scope.`, ro);
     } else if (!MVP_ASSET_SET.has(r.assetCat)) {
       pushFinding(findings, 'FATAL', 'INVALID_ASSET_CAT', sc, 'assetCat', `Invalid asset category "${r.assetCat}".`, ro);
     } else if (r.assetCat === 'OTHER') {
@@ -115,7 +115,9 @@ export function validateHoldings(filing, findings, ro, netAssetsScaled8) {
       pushFinding(findings, 'FATAL', 'INVALID_RESTRICTED', sc, 'isRestrictedSec', 'isRestrictedSec must be Y or N.', ro);
     }
 
-    if (r.liquidityMode === 'BUCKETS') {
+    if (r.liquidityMode !== 'NA' && r.liquidityMode !== 'BUCKETS') {
+      pushFinding(findings, 'FATAL', 'INVALID_LIQUIDITY_MODE', sc, 'liquidityMode', `Invalid C.7 liquidityMode "${r.liquidityMode}" (must be NA or BUCKETS).`, ro);
+    } else if (r.liquidityMode === 'BUCKETS') {
       const pairs = [['HLI', r.liqHli], ['MLI', r.liqMli], ['LLI', r.liqLli], ['ILI', r.liqIli]].filter(([, v]) => String(v ?? '').trim() !== '');
       if (pairs.length === 0) {
         pushFinding(findings, 'FATAL', 'EMPTY_LIQUIDITY_BUCKETS', sc, 'fundCats', 'Select at least one C.7 liquidity bucket percentage (HLI/MLI/LLI/ILI) or switch C.7 mode to N/A.', ro);

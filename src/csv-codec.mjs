@@ -1,12 +1,9 @@
-// NPORTXML Local v1.0.0 — RFC-4180 Holdings CSV Importer, Starter Template & Redacted Formula-Safe Audit CSV Exporter.
+// NPORTXML Local v1.0.1 — RFC-4180 Holdings CSV Importer, Starter Template & Redacted Formula-Safe Audit CSV Exporter.
 import { csvCell, redactPiiInText, safeCikDisplay, safeSubTypeDisplay, formatUsdScaled8, formatScaled8 } from './nport-math-pii.mjs';
 import { createEmptyHolding } from './nport-state.mjs';
 
 export function parseCsvRows(text) {
-  const clean = String(text ?? '')
-    .replace(/^\uFEFF/, '')
-    .replace(/[\u201C\u201D]/g, '"')
-    .replace(/[\u2018\u2019]/g, "'");
+  const clean = String(text ?? '').replace(/^\uFEFF/, '');
   const rows = [];
   let row = [], cell = '', inQuotes = false;
   for (let i = 0; i < clean.length; i += 1) {
@@ -16,7 +13,7 @@ export function parseCsvRows(text) {
         if (clean[i + 1] === '"') { cell += '"'; i += 1; }
         else inQuotes = false;
       } else cell += ch;
-    } else if (ch === '"') {
+    } else if (ch === '"' && cell.length === 0) {
       inQuotes = true;
     } else if (ch === ',') {
       row.push(cell); cell = '';
@@ -27,8 +24,11 @@ export function parseCsvRows(text) {
       row.push(cell); rows.push(row); row = []; cell = '';
     } else cell += ch;
   }
+  if (inQuotes) {
+    return { ok: false, error: 'Malformed CSV: unclosed double quote before end of file.' };
+  }
   if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
-  return rows.filter((r) => r.some((c) => String(c).trim() !== ''));
+  return { ok: true, rows: rows.filter((r) => r.some((c) => String(c).trim() !== '')) };
 }
 
 function normKey(s) {
@@ -82,11 +82,16 @@ const COL_ALIASES = {
   loanVal: ['loan_val', 'on_loan_val'],
   notDissem: ['not_dissem', 'part_d'],
   derivCat: ['deriv_cat', 'derivative_cat'],
-  repoFlag: ['repo_flag', 'is_repo']
+  repoFlag: ['repo_flag', 'is_repo'],
+  isConvertible: ['is_convertible', 'is_convrtbl'],
+  isMandatoryConvertible: ['is_mandatory_convrtbl', 'is_mandatory_convertible'],
+  isContingentConvertible: ['is_contngt_convrtbl', 'is_contingent_convertible']
 };
 
 export function importHoldingsCsv(csvText) {
-  const rows = parseCsvRows(csvText);
+  const parsed = parseCsvRows(csvText);
+  if (!parsed.ok) return parsed;
+  const rows = parsed.rows;
   if (rows.length < 2) return { ok: false, error: 'CSV requires a header row and at least 1 holding row.' };
   const headers = rows[0].map(normKey);
   const idxOf = (key) => {
@@ -105,14 +110,35 @@ export function importHoldingsCsv(csvText) {
       const v = get(r, k);
       if (v) h[k] = v;
     }
-    const lm = get(r, 'liquidityMode').toUpperCase();
-    h.liquidityMode = (lm === 'BUCKETS' || h.liqHli || h.liqMli || h.liqLli || h.liqIli) ? 'BUCKETS' : 'NA';
-    const dFlag = get(r, 'includeDebtSec').toLowerCase();
-    h.includeDebtSec = dFlag === '1' || dFlag === 'true' || dFlag === 'y' || dFlag === 'yes' || Boolean(h.maturityDt);
+    const rawLm = get(r, 'liquidityMode');
+    const lm = rawLm.toUpperCase();
+    if (!lm) {
+      h.liquidityMode = (h.liqHli || h.liqMli || h.liqLli || h.liqIli) ? 'BUCKETS' : 'NA';
+    } else if (lm === 'NA' || lm === 'N/A') {
+      h.liquidityMode = 'NA';
+    } else if (lm === 'BUCKETS') {
+      h.liquidityMode = 'BUCKETS';
+    } else {
+      return { ok: false, error: `CSV row ${i + 1}: invalid liq_mode "${rawLm}" (allowed: NA, N/A, BUCKETS, or blank).` };
+    }
+    const rawDebt = get(r, 'includeDebtSec');
+    const dFlag = rawDebt.toLowerCase();
+    if (!dFlag) {
+      h.includeDebtSec = Boolean(h.maturityDt && h.maturityDt.toUpperCase() !== 'N/A');
+    } else if (['1', 'true', 'y', 'yes'].includes(dFlag)) {
+      h.includeDebtSec = true;
+    } else if (['0', 'false', 'n', 'no'].includes(dFlag)) {
+      h.includeDebtSec = false;
+    } else {
+      return { ok: false, error: `CSV row ${i + 1}: invalid include_debt "${rawDebt}" (allowed: Y/N, true/false, 1/0, or blank).` };
+    }
     const oom = [];
     if (/^(1|true|y|yes)$/i.test(get(r, 'notDissem'))) oom.push('Part D notDissem');
     if (get(r, 'derivCat')) oom.push(`C.11 derivative (${get(r, 'derivCat')})`);
     if (/^(1|true|y|yes)$/i.test(get(r, 'repoFlag'))) oom.push('C.10 repurchase agreement');
+    if (/^(1|true|y|yes)$/i.test(get(r, 'isConvertible'))) oom.push('C.9 convertible debt');
+    if (/^(1|true|y|yes)$/i.test(get(r, 'isMandatoryConvertible'))) oom.push('C.9 mandatory convertible debt');
+    if (/^(1|true|y|yes)$/i.test(get(r, 'isContingentConvertible'))) oom.push('C.9 contingent convertible debt');
     if (oom.length) h.outOfMvpFlag = oom.join('; ');
     holdings.push(h);
   }
@@ -138,7 +164,10 @@ export function buildRedactedAuditCsv(validation) {
   ];
   lines.push(['Summary', 1, st, cik, '********', 'NAV_RECON', f.partA?.regLei || '', 'totAssets/totLiabs/netAssets', 'USD', `${formatUsdScaled8(s.totAssetsScaled8)} / ${formatUsdScaled8(s.totLiabsScaled8)} / ${formatUsdScaled8(s.netAssetsScaled8)}`, `${formatScaled8(s.sumPctValScaled8, 2, 4)}%`, f.partA?.isForeignRegistrant ? f.partA?.regCountry : f.partA?.regState, `Holdings:${s.holdingCount || 0} Cash:${formatUsdScaled8(s.cashScaled8)}`].map(csvCell).join(','));
   (f.holdings || []).forEach((h, i) => {
-    lines.push(['PartC', i + 1, st, cik, '********', `${h.assetCat}/${h.issuerCat}`, h.cusip !== 'N/A' ? h.cusip : (h.isin || h.ticker || h.otherId), redactPiiInText(`${h.name} - ${h.title}`, ro), h.curCd, h.valUSD, h.pctVal, h.invCountry, `Units:${h.units} FV:${h.fairValLevel} Debt:${h.includeDebtSec ? 'Y' : 'N'}`].map(csvCell).join(','));
+    const rawIdent = h.cusip !== 'N/A' ? h.cusip : (h.isin || h.ticker || h.otherId);
+    const safeIdent = redactPiiInText(rawIdent, ro);
+    const safeDetails = redactPiiInText(`Units:${h.units} FV:${h.fairValLevel} Debt:${h.includeDebtSec ? 'Y' : 'N'}`, ro);
+    lines.push(['PartC', i + 1, st, cik, '********', `${h.assetCat}/${h.issuerCat}`, safeIdent, redactPiiInText(`${h.name} - ${h.title}`, ro), h.curCd, h.valUSD, h.pctVal, h.invCountry, safeDetails].map(csvCell).join(','));
   });
   (v.findings || []).forEach((item, i) => {
     lines.push(['Finding', i + 1, st, cik, '********', item.severity, item.code, `${item.scope}.${item.field}`, '', '', '', '', redactPiiInText(item.message, ro)].map(csvCell).join(','));

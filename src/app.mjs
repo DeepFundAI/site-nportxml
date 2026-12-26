@@ -1,4 +1,4 @@
-// NPORTXML Local v1.0.0 — Main Browser Controller (Dirty Lock, Clear RAM, Pricing Modal, 0-pageerror Boundary).
+// NPORTXML Local v1.0.1 — Main Browser Controller (Dirty Lock, Clear RAM, Pricing Modal, 0-pageerror Boundary).
 import { PRESET_META, loadPreset } from './samples.mjs';
 import { createEmptyFiling } from './nport-state.mjs';
 import { rescueNportFiling } from './nport-rescue.mjs';
@@ -12,7 +12,7 @@ import { renderHoldingsTab } from './ui-holdings-tab.mjs';
 import { renderAuditTab } from './ui-audit-tab.mjs';
 
 const DEFAULT_CFG = Object.freeze({
-  productSlug: 'nportxml-local', productName: 'NPORTXML Local', version: '1.0.0',
+  productSlug: 'nportxml-local', productName: 'NPORTXML Local', version: '1.0.1',
   launchPhase: 'free_preview', checkoutEnabled: false, salesEnabled: false, paymentsEnabled: false,
   checkoutUrl: '', supportEmail: 'support@deepfundai.com',
   plans: [
@@ -136,7 +136,7 @@ function downloadTemplate() {
 
 function renderAll() {
   renderSetupTab(document.getElementById('panelSetup'), state.filing, markDirty);
-  renderHoldingsTab(document.getElementById('panelHoldings'), state.filing, markDirty, showNotice, downloadTemplate);
+  renderHoldingsTab(document.getElementById('panelHoldings'), state.filing, markDirty, showNotice, downloadTemplate, state.validation);
   renderAuditTab(document.getElementById('panelAudit'), state, auditHandlers);
   updateStatusPill();
 }

@@ -1,4 +1,4 @@
-// NPORTXML Local v1.0.0 — Safe HTML Escaping & Form Control Helpers for 3-Tab Workbench.
+// NPORTXML Local v1.0.1 — Safe HTML Escaping & Form Control Helpers for 3-Tab Workbench.
 
 export function esc(v) {
   return String(v ?? '')
@@ -10,7 +10,14 @@ export function esc(v) {
 
 export function optsHtml(list, selected, allowBlank = false, blankLabel = '—') {
   const cur = String(selected ?? '');
-  const items = allowBlank ? [`<option value=""${cur === '' ? ' selected' : ''}>${esc(blankLabel)}</option>`] : [];
+  const allowed = list.map((v) => (typeof v === 'string' ? v : v.value));
+  const items = [];
+  if (cur !== '' && !allowed.includes(cur)) {
+    items.push(`<option value="${esc(cur)}" selected>[INVALID: ${esc(cur)}]</option>`);
+  }
+  if (allowBlank) {
+    items.push(`<option value=""${cur === '' ? ' selected' : ''}>${esc(blankLabel)}</option>`);
+  }
   for (const v of list) {
     const val = typeof v === 'string' ? v : v.value;
     const lbl = typeof v === 'string' ? v : v.label;

@@ -34,7 +34,7 @@
 
   <main class="seo-main">
     <div class="callout-box" role="note">
-      Independent offline utility — not affiliated with, endorsed by, or operated by the U.S. Securities and Exchange Commission (SEC) or EDGAR. MVP v1.0.0 covers standard non-derivative holdings only and blocks out-of-scope derivatives/repos before export. Always run an EDGAR TEST submission before LIVE filing.
+      Independent offline utility — not affiliated with, endorsed by, or operated by the U.S. Securities and Exchange Commission (SEC) or EDGAR. MVP v1.0.1 covers standard non-derivative holdings only and blocks out-of-scope derivatives/repos before export. Always run an EDGAR TEST submission before LIVE filing.
     </div>
 
     <section class="seo-hero">
@@ -59,7 +59,7 @@
         </tbody>
       </table>
 
-      <h2>3. Transparent MVP v1.0.0 Scope &amp; Out-of-MVP Guard</h2>
+      <h2>3. Transparent MVP v1.0.1 Scope &amp; Out-of-MVP Guard</h2>
       <ul>
         <li><strong>Supported Non-Derivative Holdings</strong>: Equity (<code>EC</code>/<code>EP</code>), Debt (<code>DBT</code> with optional C.9 non-convertible <code>&lt;debtSec&gt;</code>), Short-Term/ETF/Cash (<code>STIV</code>), Structured/Loan/ABS/Real Estate/Commodity (<code>SN</code>, <code>LON</code>, <code>ABS-*</code>, <code>COMM</code>, <code>RE</code>, <code>OTHER</code>), and mandatory C.12 <code>&lt;securityLending&gt;</code>.</li>
         <li><strong>Explicitly Out of MVP (Blocked as FATAL)</strong>: Complex derivative subtrees (<code>C.11 &lt;derivativeInfo&gt;</code> and asset categories <code>DCO</code>/<code>DCR</code>/<code>DE</code>/<code>DFE</code>/<code>DIR</code>/<code>DO</code>), C.10 repurchase agreements, C.9 convertible debt reference instruments, B.3 DV01/CS01 risk matrices, B.4 non-cash collateral breakdowns, B.8–B.10 VaR/derivative exposure blocks, and Part D confidential miscellaneous schedules.</li>

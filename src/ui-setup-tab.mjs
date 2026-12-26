@@ -1,4 +1,4 @@
-// NPORTXML Local v1.0.0 — Tab 1: Submission Header, Part A General Info & Part B Fund Info / NAV Setup.
+// NPORTXML Local v1.0.1 — Tab 1: Submission Header, Part A General Info & Part B Fund Info / NAV Setup.
 import {
   SUBMISSION_TYPES, LIVE_TEST_FLAGS, INVESTMENT_COMPANY_TYPES, YES_NO
 } from './sec-nport-spec.mjs';
@@ -6,10 +6,17 @@ import { US_ISO_STATES, ACTIVE_FOREIGN_COUNTRIES } from './sec-geo-currency.mjs'
 import { applySubmissionTypeChange, applyRegistrantCountryMode, syncConditionalFields } from './nport-state.mjs';
 import { esc, fieldInput, fieldSelect, toggleBox } from './ui-helpers.mjs';
 
+function isNonZeroVal(v) {
+  const s = String(v ?? '').trim();
+  return Boolean(s && !/^[+-]?0+(?:\.0+)?$/.test(s));
+}
+
 export function renderSetupTab(container, filing, markDirty) {
   if (!container) return;
   const h = filing.header, a = filing.partA, b = filing.partB;
   const confText = h.isConfidential ? 'true (Non-Public NPORT-NP)' : 'false (Public NPORT-P)';
+  const b2ExtraOpen = ['amtPayOneYrBanksBorr', 'amtPayOneYrCtrldComp', 'amtPayOneYrOthAffil', 'amtPayAftOneYrBanksBorr', 'amtPayAftOneYrCtrldComp', 'amtPayAftOneYrOthAffil', 'amtPayAftOneYrOther', 'standByCommit', 'liquidPref'].some((k) => isNonZeroVal(b[k]));
+  const b56ExtraOpen = ['othMon1Gain', 'othMon2Gain', 'othMon2Appr', 'othMon3Gain', 'othMon3Appr', 'mon2Sales', 'mon2Reinv', 'mon2Redemp', 'mon3Sales', 'mon3Reinv', 'mon3Redemp'].some((k) => isNonZeroVal(b[k]));
 
   container.innerHTML = `
   <div class="card">
@@ -90,6 +97,20 @@ export function renderSetupTab(container, filing, markDirty) {
       ${fieldInput('b.assetsInvested', 'B.2.b Assets Invested', b.assetsInvested, { inputmode: 'decimal' })}
       ${fieldInput('b.delayDeliv', 'B.2.d Delayed Delivery', b.delayDeliv, { inputmode: 'decimal' })}
     </div>
+    <details class="details-box mt-12"${b2ExtraOpen ? ' open' : ''}>
+      <summary>B.2 Full Required Payables, Commitments &amp; Preferred Stock (9 XML fields — 100% DOM Exposed)</summary>
+      <div class="form-grid-4 mt-12">
+        ${fieldInput('b.amtPayOneYrBanksBorr', 'B.2.c <=1yr Banks Borr (>=0)', b.amtPayOneYrBanksBorr, { inputmode: 'decimal' })}
+        ${fieldInput('b.amtPayOneYrCtrldComp', 'B.2.c <=1yr Ctrld Comp (>=0)', b.amtPayOneYrCtrldComp, { inputmode: 'decimal' })}
+        ${fieldInput('b.amtPayOneYrOthAffil', 'B.2.c <=1yr Oth Affil (>=0)', b.amtPayOneYrOthAffil, { inputmode: 'decimal' })}
+        ${fieldInput('b.amtPayAftOneYrBanksBorr', 'B.2.c >1yr Banks Borr (>=0)', b.amtPayAftOneYrBanksBorr, { inputmode: 'decimal' })}
+        ${fieldInput('b.amtPayAftOneYrCtrldComp', 'B.2.c >1yr Ctrld Comp (>=0)', b.amtPayAftOneYrCtrldComp, { inputmode: 'decimal' })}
+        ${fieldInput('b.amtPayAftOneYrOthAffil', 'B.2.c >1yr Oth Affil (>=0)', b.amtPayAftOneYrOthAffil, { inputmode: 'decimal' })}
+        ${fieldInput('b.amtPayAftOneYrOther', 'B.2.c >1yr Other (>=0)', b.amtPayAftOneYrOther, { inputmode: 'decimal' })}
+        ${fieldInput('b.standByCommit', 'B.2.d Standby Commit (>=0)', b.standByCommit, { inputmode: 'decimal' })}
+        ${fieldInput('b.liquidPref', 'B.2.e Liquidation Pref (>=0)', b.liquidPref, { inputmode: 'decimal' })}
+      </div>
+    </details>
     <div class="subcard mt-12">
       <div class="form-grid-4">
         ${fieldInput('b.returnClassId', 'B.5 Class ID (Opt)', b.returnClassId, { maxLen: 10 })}
@@ -102,6 +123,22 @@ export function renderSetupTab(container, filing, markDirty) {
         ${fieldInput('b.othMon1Appr', 'B.5 Mon1 Unrealized Appr', b.othMon1Appr, { inputmode: 'decimal' })}
       </div>
     </div>
+    <details class="details-box mt-12"${b56ExtraOpen ? ' open' : ''}>
+      <summary>B.5 / B.6 Months 1–3 Realized Gains, Unrealized Appr &amp; Share Flows (11 XML fields — 100% DOM Exposed)</summary>
+      <div class="form-grid-4 mt-12">
+        ${fieldInput('b.othMon1Gain', 'B.5 Mon1 Realized Gain', b.othMon1Gain, { inputmode: 'decimal' })}
+        ${fieldInput('b.othMon2Gain', 'B.5 Mon2 Realized Gain', b.othMon2Gain, { inputmode: 'decimal' })}
+        ${fieldInput('b.othMon2Appr', 'B.5 Mon2 Unrealized Appr', b.othMon2Appr, { inputmode: 'decimal' })}
+        ${fieldInput('b.othMon3Gain', 'B.5 Mon3 Realized Gain', b.othMon3Gain, { inputmode: 'decimal' })}
+        ${fieldInput('b.othMon3Appr', 'B.5 Mon3 Unrealized Appr', b.othMon3Appr, { inputmode: 'decimal' })}
+        ${fieldInput('b.mon2Sales', 'B.6 Mon2 Sales', b.mon2Sales, { inputmode: 'decimal' })}
+        ${fieldInput('b.mon2Reinv', 'B.6 Mon2 Reinv', b.mon2Reinv, { inputmode: 'decimal' })}
+        ${fieldInput('b.mon2Redemp', 'B.6 Mon2 Redemp (>=0)', b.mon2Redemp, { inputmode: 'decimal' })}
+        ${fieldInput('b.mon3Sales', 'B.6 Mon3 Sales', b.mon3Sales, { inputmode: 'decimal' })}
+        ${fieldInput('b.mon3Reinv', 'B.6 Mon3 Reinv', b.mon3Reinv, { inputmode: 'decimal' })}
+        ${fieldInput('b.mon3Redemp', 'B.6 Mon3 Redemp (>=0)', b.mon3Redemp, { inputmode: 'decimal' })}
+      </div>
+    </details>
     <div class="toolbar mt-12">
       ${toggleBox('b.includeLiquidInvst', 'Emit B.7 <liquidInvst> (HLIM)', b.includeLiquidInvst)}
       ${toggleBox('b.includeNamesRule', 'Emit B.11 v1.13 <namesRuleInvstPolicy>', b.includeNamesRule)}

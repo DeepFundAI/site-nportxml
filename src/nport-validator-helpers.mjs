@@ -1,4 +1,4 @@
-// NPORTXML Local v1.0.0 — Validation Helpers, Residual Non-ASCII Gate & Redaction Context Builder.
+// NPORTXML Local v1.0.1 — Validation Helpers, Residual Non-ASCII Gate & Redaction Context Builder.
 import { XSD_PATTERNS } from './sec-nport-spec.mjs';
 import { parseDecimal24, parseIsoDateStrict, redactPiiInText } from './nport-math-pii.mjs';
 
@@ -73,6 +73,7 @@ export function collectRedactOpts(filing) {
   const preserveCusips = [];
   const preserveIsins = [];
   const preserveNumbers = [
+    filing.header?.accessionNumber,
     filing.partB?.totAssets, filing.partB?.totLiabs, filing.partB?.netAssets, filing.partB?.cshNotRptdInCorD
   ].filter(Boolean);
   const preserveDates = [filing.partA?.repPdEnd, filing.partA?.repPdDate, filing.signature?.dateSigned].filter(Boolean);

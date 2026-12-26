@@ -1,4 +1,4 @@
-// NPORTXML Local v1.0.0 — Full 5-XSD Structural, Conditional & BigInt Decimal NAV Reconciliation Validator.
+// NPORTXML Local v1.0.1 — Full 5-XSD Structural, Conditional & BigInt Decimal NAV Reconciliation Validator.
 import {
   SUBMISSION_TYPES, LIVE_TEST_FLAGS, INVESTMENT_COMPANY_TYPES, SERIES_CLASS_REQUIRED_TYPES,
   ITEM_CATEGORY_SET, PART_F_DOC_TYPES, YES_NO, NO_NA, XSD_PATTERNS,
@@ -129,9 +129,15 @@ export function validateNportFiling(filing, { rescues = [] } = {}) {
     else if (!NO_NA.includes(b.isChangeRepPd)) pushFinding(findings, 'FATAL', 'INVALID_LIQ_CHANGE', 'partB', 'isChangeRepPd', 'B.7.c isChangeRepPd must be N, N/A, or Y.', ro);
   }
   if (b.includeNamesRule) {
-    if (b.namesRuleTerm) checkAsciiText(findings, ro, 'partB', 'namesRuleTerm', b.namesRuleTerm, { required: false, maxLen: 100 });
-    if (b.namesRuleDef) checkAsciiText(findings, ro, 'partB', 'namesRuleDef', b.namesRuleDef, { required: false, maxLen: 5000 });
-    if (b.fundsEightyPercentBasket) checkDecimalField(findings, ro, 'partB', 'fundsEightyPercentBasket', b.fundsEightyPercentBasket, { required: false, allowNegative: false, allowNA: true, maxScaled8: 100n * SCALE8 });
+    const hasTerm = Boolean(String(b.namesRuleTerm ?? '').trim());
+    const hasDef = Boolean(String(b.namesRuleDef ?? '').trim());
+    const hasBasket = Boolean(String(b.fundsEightyPercentBasket ?? '').trim());
+    if (!hasTerm && !hasDef && !hasBasket) {
+      pushFinding(findings, 'WARNING', 'EMPTY_NAMES_RULE_CONTAINER', 'partB', 'includeNamesRule', 'B.11 Names Rule policy is enabled but term, definition, and 80% basket are all empty; disable B.11 or populate at least one field.', ro);
+    }
+    if (hasTerm) checkAsciiText(findings, ro, 'partB', 'namesRuleTerm', b.namesRuleTerm, { required: false, maxLen: 100 });
+    if (hasDef) checkAsciiText(findings, ro, 'partB', 'namesRuleDef', b.namesRuleDef, { required: false, maxLen: 5000 });
+    if (hasBasket) checkDecimalField(findings, ro, 'partB', 'fundsEightyPercentBasket', b.fundsEightyPercentBasket, { required: false, allowNegative: false, allowNA: true, maxScaled8: 100n * SCALE8 });
   }
 
   // 4. Part C Holdings & Portfolio Total Reconciliation

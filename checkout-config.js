@@ -1,9 +1,9 @@
-// NPORTXML Local v1.0.0 Free Preview configuration.
+// NPORTXML Local v1.0.1 Free Preview configuration.
 // Hard-locked to free_preview: checkoutEnabled/salesEnabled/paymentsEnabled = false, zero external network calls.
 window.NPORTXML_CHECKOUT_CONFIG = Object.freeze({
   productSlug: 'nportxml-local',
   productName: 'NPORTXML Local',
-  version: '1.0.0',
+  version: '1.0.1',
   specVersion: 'v1.13 (March 2025 · EDGAR Release 25.1)',
   launchPhase: 'free_preview',
   checkoutEnabled: false,
@@ -54,7 +54,7 @@ window.NPORTXML_CHECKOUT_CONFIG = Object.freeze({
     })
   ]),
   inquiryTemplate:
-    'Subject: NPORTXML Local v1.0.0 License Inquiry\n\nPlan Interest: [Solo Fund ($59 one-time) / Boutique Fund Admin Batch ($69 one-time)]\nTeam Role: [Fund Administrator / ETF Issuer / Mutual Fund Compliance / Legal Counsel]\nNumber of Fund Series: [e.g., 1-25 series]\nNotes: ',
+    'Subject: NPORTXML Local v1.0.1 License Inquiry\n\nPlan Interest: [Solo Fund ($59 one-time) / Boutique Fund Admin Batch ($69 one-time)]\nTeam Role: [Fund Administrator / ETF Issuer / Mutual Fund Compliance / Legal Counsel]\nNumber of Fund Series: [e.g., 1-25 series]\nNotes: ',
   legalDisclaimer:
-    'Independent offline utility — not affiliated with, endorsed by, or operated by the U.S. Securities and Exchange Commission (SEC) or EDGAR. MVP v1.0.0 covers standard non-derivative equity, debt, ETF, and short-term holdings (excludes C.11 derivatives, C.10 repos, convertible debt sub-blocks, B.3/B.8-B.10 risk matrices, and Part D). Always run an EDGAR TEST submission before LIVE filing.'
+    'Independent offline utility — not affiliated with, endorsed by, or operated by the U.S. Securities and Exchange Commission (SEC) or EDGAR. MVP v1.0.1 covers standard non-derivative equity, debt, ETF, and short-term holdings (excludes C.11 derivatives, C.10 repos, convertible debt sub-blocks, B.3/B.8-B.10 risk matrices, and Part D). Always run an EDGAR TEST submission before LIVE filing.'
 });

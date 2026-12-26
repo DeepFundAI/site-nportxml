@@ -1,4 +1,4 @@
-// NPORTXML Local v1.0.0 — Exact BigInt Fixed-Point Decimal Math (scale 10^8, <=24 digits), ISO Dates & Full-Surface PII Redaction.
+// NPORTXML Local v1.0.1 — Exact BigInt Fixed-Point Decimal Math (scale 10^8, <=24 digits), ISO Dates & Full-Surface PII Redaction.
 import { SUBMISSION_TYPES, LIVE_TEST_FLAGS, XSD_PATTERNS } from './sec-nport-spec.mjs';
 
 export const SCALE8 = 100000000n;
@@ -132,8 +132,8 @@ export function redactPiiInText(input, opts = {}) {
   s = s.replace(/(&lt;ccc&gt;)([\s\S]*?)(&lt;\/ccc&gt;)/gi, '$1********$3');
   const stashed = [];
   const stash = (full) => { const t = `\u0001NPKEEP_${stashed.length}_\u0002`; stashed.push(full); return t; };
-  // Exempt legitimate CIKs, LEIs, CUSIPs, ISINs, monetary amounts, share balances, pctVal, exchangeRt, ISO dates
-  s = s.replace(/(<(?:cik|regCik|regLei|seriesLei|lei|cusip|totAssets|totLiabs|netAssets|valUSD|pctVal|balance|cshNotRptdInCorD|repPdEnd|repPdDate|maturityDt|ncom:dateSigned)>)([^<]+)(<\/(?:cik|regCik|regLei|seriesLei|lei|cusip|totAssets|totLiabs|netAssets|valUSD|pctVal|balance|cshNotRptdInCorD|repPdEnd|repPdDate|maturityDt|ncom:dateSigned)>)/gi, stash);
+  // Exempt legitimate CIKs, LEIs, CUSIPs, ISINs, accession numbers, monetary amounts, share balances, pctVal, exchangeRt, ISO dates
+  s = s.replace(/(<(?:cik|regCik|regLei|seriesLei|lei|cusip|accessionNumber|totAssets|totLiabs|netAssets|valUSD|pctVal|balance|cshNotRptdInCorD|repPdEnd|repPdDate|maturityDt|ncom:dateSigned)>)([^<]+)(<\/(?:cik|regCik|regLei|seriesLei|lei|cusip|accessionNumber|totAssets|totLiabs|netAssets|valUSD|pctVal|balance|cshNotRptdInCorD|repPdEnd|repPdDate|maturityDt|ncom:dateSigned)>)/gi, stash);
   s = s.replace(/<isin\s+value="[A-Z0-9#*@&]{12}"\s*\/>/gi, stash);
   for (const sec of (opts.secrets || []).map((x) => String(x || '').trim()).filter((x) => x.length >= 4)) {
     s = s.replace(new RegExp(sec.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '********');
@@ -145,6 +145,15 @@ export function redactPiiInText(input, opts = {}) {
   ].map((x) => String(x || '').trim()).filter(Boolean));
   s = s.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[EMAIL-REDACTED]');
   s = s.replace(/(?<!\d)\d{3}[-\s]\d{2}[-\s]\d{4}(?!\d)/g, '***-**-****');
+  // International phones (+44 20 7946 0958, +49 30 12345678, +33 1 42 68 53 00, +44 (0)20 7946 0958, 0044 ...)
+  s = s.replace(/(?<![A-Za-z\d.])(?:\+[1-9]\d{0,2}|00[1-9]\d{0,2})(?:[\s.-]+(?:\(\d{1,3}\)\s*)?\d{1,10}){1,5}(?![A-Za-z\d.])/g, (m) => {
+    if (!/[\s()-]/.test(m)) return m;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(m) || /^\d{1,10}-\d{1,2}-\d{1,6}$/.test(m)) return m;
+    const digits = m.replace(/\D/g, '');
+    const eff = m.startsWith('00') ? digits.slice(2) : digits;
+    if (eff.length < 8 || eff.length > 15) return m;
+    return (keepSet.has(m) || keepSet.has(digits)) ? m : '[PHONE-REDACTED]';
+  });
   s = s.replace(/(?<![A-Za-z\d.])(?:\+?1[\s.-]?)?\(?[2-9]\d{2}\)?[\s.-]?[2-9]\d{2}[\s.-]?\d{4}(?![A-Za-z\d.])/g, (m) => {
     const digits = m.replace(/\D/g, '');
     return (keepSet.has(m) || keepSet.has(digits)) ? m : '[PHONE-REDACTED]';

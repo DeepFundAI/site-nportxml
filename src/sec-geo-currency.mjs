@@ -1,4 +1,4 @@
-// NPORTXML Local v1.0.0 — Official SEC eis_ISO_StateCodes.xsd & eis_NPORT_common.xsd Geo/Currency Code Tables.
+// NPORTXML Local v1.0.1 — Official SEC eis_ISO_StateCodes.xsd & eis_NPORT_common.xsd Geo/Currency Code Tables.
 // Mechanically extracted from EDGAR Form N-PORT XML Tech Spec v1.13 (March 2025 · Release 25.1).
 
 export const US_ISO_STATES = Object.freeze((

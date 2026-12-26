@@ -1,5 +1,5 @@
-// NPORTXML Local v1.0.0 — Pure-JS A4 Redacted Vector Audit PDF Pack.
-// Red top unofficial SEC banner, masked ******** CCC, wrapTextToWidth(535pt) proving maxX1 <= 571.0 pt, keepWithNext, overflow box.
+// NPORTXML Local v1.0.1 — Pure-JS A4 Redacted Vector Audit PDF Pack.
+// Red top unofficial SEC banner, masked ******** CCC, wrapTextToWidth(535pt) proving maxX1 <= 571.0 pt, line-by-line pagination, keepWithNext, overflow box.
 import {
   lineCmd, rectCmd, txtCmd, rightTxtCmd, clipTextToWidth, diagonalWatermarkCmd, wrapTextToWidth, assemblePdf
 } from './pdf-primitives.mjs';
@@ -13,6 +13,7 @@ const CONTENT_W = 547;
 const WRAP_W = 535;
 const MAX_Y = 780;
 export const PDF_MAX_HOLDINGS = 28;
+export const PDF_MAX_NOTES = 16;
 export const PDF_MAX_RESCUES = 20;
 export const PDF_MAX_FINDINGS = 28;
 
@@ -26,7 +27,7 @@ function createPageCtx(metaLine, statusLabel) {
     cmds.push('0.76 0.11 0.14 rg', rectCmd(MARGIN_L, 20, CONTENT_W, 18, true), '1 1 1 rg');
     cmds.push(txtCmd('F2', 6.1, MARGIN_L + 8, 32, 'UNOFFICIAL SEC FORM N-PORT v1.13 AUDIT PACK - NOT AFFILIATED WITH THE U.S. SEC OR EDGAR'));
     cmds.push('0.06 0.17 0.31 rg', rectCmd(MARGIN_L, 42, CONTENT_W, 28, true), '1 1 1 rg');
-    cmds.push(txtCmd('F2', 8.8, MARGIN_L + 10, 56, 'NPORTXML Local v1.0.0 - SEC Form N-PORT XML v1.13 (Rel 25.1) Redacted Audit Pack'));
+    cmds.push(txtCmd('F2', 8.8, MARGIN_L + 10, 56, 'NPORTXML Local v1.0.1 - SEC Form N-PORT XML v1.13 (Rel 25.1) Redacted Audit Pack'));
     cmds.push(txtCmd('F1', 6.4, MARGIN_L + 10, 66, clipTextToWidth('F1', 6.4, metaLine, 425)));
     cmds.push(rightTxtCmd('F2', 7.1, MARGIN_L + CONTENT_W - 10, 56, `STATUS: ${statusLabel}`), '0 0 0 rg');
     pages.push({ cmds });
@@ -55,13 +56,17 @@ function createPageCtx(metaLine, statusLabel) {
     y += boxH + 5;
   }
 
-  function drawWrappedLines(font, size, text, colorCmd = '0 0 0 rg') {
+  function drawWrappedLines(font, size, text, colorCmd = '0 0 0 rg', lineH = 9.5) {
     const lines = wrapTextToWidth(font, size, text, WRAP_W);
-    ensureSpace(lines.length * 9.5 + 4);
+    if (y + lineH > MAX_Y) startPage();
     cmds.push(colorCmd);
     for (const ln of lines) {
-      cmds.push(txtCmd(font, size, MARGIN_L + 6, y + 8, clipTextToWidth(font, size, ln, WRAP_W)));
-      y += 9.5;
+      if (y + lineH > MAX_Y) {
+        startPage();
+        cmds.push(colorCmd);
+      }
+      cmds.push(txtCmd(font, size, MARGIN_L + 6, y + Math.max(8, size + 1.5), clipTextToWidth(font, size, ln, WRAP_W)));
+      y += lineH;
     }
     cmds.push('0 0 0 rg');
     y += 2;
@@ -96,14 +101,16 @@ export function buildNportAuditPdfBytes(validation) {
   const ctx = createPageCtx(metaLine, v.status || 'EMPTY');
   let secNo = 1;
 
-  ctx.sectionHeader(`${secNo++}. Filing Overview, Part A & Exact BigInt Decimal NAV Reconciliation`, 92);
+  ctx.sectionHeader(`${secNo++}. Filing Overview, Part A & Exact BigInt Decimal NAV Reconciliation`, 116);
   const kpis = [
     ['Submission & Mode', `${subType} | ${mode} | Confidential: ${f.header?.isConfidential ? 'true' : 'false'}${f.header?.accessionNumber ? ` | Acc: ${f.header.accessionNumber}` : ''}`],
-    ['Registrant & LEI', `CIK ${cik} | LEI ${f.partA?.regLei || 'MISSING'} | File ${f.partA?.regFileNumber || 'MISSING'}`],
+    ['Registrant Legal Name', redactPiiInText(f.partA?.regName || 'MISSING', ro)],
+    ['Registrant CIK & LEI', `CIK ${cik} | LEI ${f.partA?.regLei || 'MISSING'} | File ${f.partA?.regFileNumber || 'MISSING'}`],
     ['Series & Period', `${redactPiiInText(f.partA?.seriesName || 'MISSING', ro)} | FYE ${safeIsoDateDisplay(f.partA?.repPdEnd)} | AsOf ${repDate}`],
     ['B.1 Assets / Liabs', `Assets ${formatUsdScaled8(s.totAssetsScaled8)} | Liabs ${formatUsdScaled8(s.totLiabsScaled8)} | NAV ${formatUsdScaled8(s.netAssetsScaled8)}`],
     ['Part C & Cash Sum', `Holdings: ${s.holdingCount || 0} | SUM(valUSD) ${formatUsdScaled8(s.sumValUsdScaled8)} | Cash ${formatUsdScaled8(s.cashScaled8)}`],
-    ['Audit Gate & CCC', `SUM(pctVal) ${formatScaled8(s.sumPctValScaled8, 2, 4)}% | FATAL: ${v.fatalCount || 0} | WARN: ${v.warnCount || 0} | CCC ********`]
+    ['Audit Gate & CCC', `SUM(pctVal) ${formatScaled8(s.sumPctValScaled8, 2, 4)}% | FATAL: ${v.fatalCount || 0} | WARN: ${v.warnCount || 0} | CCC ********`],
+    ['Version & Scope', 'NPORTXML Local v1.0.1 | Browser-Local 5-XSD | PII Redacted']
   ];
   for (let i = 0; i < kpis.length; i += 2) {
     ctx.ensureSpace(24);
@@ -131,7 +138,13 @@ export function buildNportAuditPdfBytes(validation) {
   if ((f.includeNotes && (f.notes || []).length > 0) || f.includePartFDoc) {
     ctx.sectionHeader(`${secNo++}. Part E Explanatory Notes & Part F Exhibit`, 24);
     if (f.includeNotes) {
-      for (const n of f.notes) ctx.drawWrappedLines('F1', 6.5, `[${n.noteItem}] ${redactPiiInText(n.note, ro)}`);
+      const notes = f.notes || [];
+      for (const n of notes.slice(0, PDF_MAX_NOTES)) {
+        ctx.drawWrappedLines('F1', 8.5, `[${n.noteItem}] ${redactPiiInText(n.note, ro)}`, '0 0 0 rg', 13.0);
+      }
+      if (notes.length > PDF_MAX_NOTES) {
+        ctx.drawOverflowBox(`Truncated ${notes.length - PDF_MAX_NOTES} additional Part E explanatory note(s) in PDF summary; inspect the compiled Form N-PORT XML for all ${notes.length} notes.`);
+      }
     }
     if (f.includePartFDoc) {
       ctx.drawWrappedLines('F1', 6.5, `Part F Exhibit: ${f.partFDoc?.conformedName || '-'} (${f.partFDoc?.conformedDocumentType || '-'}) - ${redactPiiInText(f.partFDoc?.description || '', ro)}`);

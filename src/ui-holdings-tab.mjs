@@ -1,22 +1,42 @@
-// NPORTXML Local v1.0.0 — Tab 2: Part C Holdings Table & CSV Import, Part E Explanatory Notes, Signature & Part F.
+// NPORTXML Local v1.0.1 — Tab 2: Part C Holdings Table & CSV Import, Advanced C.1/C.6/C.7/C.9/C.12 Editor, Part E, Signature & Part F.
 import {
-  UNIT_TYPES, PAYOFF_PROFILES, MVP_ASSET_CATEGORIES, ISSUER_CATEGORIES,
-  FAIR_VALUE_LEVELS, COUPON_CATEGORIES, PART_F_DOC_TYPES, YES_NO
+  UNIT_TYPES, PAYOFF_PROFILES, MVP_ASSET_CATEGORIES, MVP_ASSET_SET, ISSUER_CATEGORIES, ISSUER_CATEGORY_SET,
+  FAIR_VALUE_LEVELS, COUPON_CATEGORIES, LIQUIDITY_CIRCUMSTANCES, PART_F_DOC_TYPES, YES_NO
 } from './sec-nport-spec.mjs';
-import { ALL_CURRENCIES_WITH_USD, ACTIVE_ISO_COUNTRIES } from './sec-geo-currency.mjs';
+import { ALL_CURRENCIES_WITH_USD, ACTIVE_ISO_COUNTRIES, ACTIVE_ISO_COUNTRY_SET } from './sec-geo-currency.mjs';
 import { createEmptyHolding, syncConditionalFields } from './nport-state.mjs';
 import { importHoldingsCsv, STARTER_CSV_TEMPLATE } from './csv-codec.mjs';
 import { esc, optsHtml, fieldInput, fieldSelect, toggleBox } from './ui-helpers.mjs';
 
 const QUICK_COUNTRIES = ['US', 'GB', 'DE', 'FR', 'CA', 'JP', 'CH', 'IE', 'NL', 'AU', 'SG', 'HK', 'LU', 'KY', 'N/A', ...ACTIVE_ISO_COUNTRIES.filter((c) => !['US', 'GB', 'DE', 'FR', 'CA', 'JP', 'CH', 'IE', 'NL', 'AU', 'SG', 'HK', 'LU', 'KY'].includes(c))];
 
-export function renderHoldingsTab(container, filing, markDirty, showNotice, onDownloadTemplate) {
+function shouldOpenHoldingAdv(r, idx, validation) {
+  if (r.outOfMvpFlag) return true;
+  if (r.otherId || r.otherIdDesc || r.invOthCountry || r.isIncluded80Pct || r.liqLli || r.liqIli || r.liqCircumstance) return true;
+  if (r.isRestrictedSec !== 'N' || r.isDefault !== 'N' || r.areIntrstPmntsInArrs !== 'N' || r.isPaidKind !== 'N') return true;
+  if (r.isCashCollateral !== 'N' || r.isNonCashCollateral !== 'N' || r.isLoanByFund !== 'N') return true;
+  if (!MVP_ASSET_SET.has(r.assetCat) || !ISSUER_CATEGORY_SET.has(r.issuerCat)) return true;
+  if (r.invCountry !== 'N/A' && !ACTIVE_ISO_COUNTRY_SET.has(r.invCountry)) return true;
+  if (!UNIT_TYPES.includes(r.units) || !FAIR_VALUE_LEVELS.includes(r.fairValLevel) || !PAYOFF_PROFILES.includes(r.payoffProfile)) return true;
+  if (r.liquidityMode !== 'NA' && r.liquidityMode !== 'BUCKETS') return true;
+  const sc = `holding[${idx + 1}]`;
+  return Boolean((validation?.findings || []).some((x) => x.scope === sc));
+}
+
+export function renderHoldingsTab(container, filing, markDirty, showNotice, onDownloadTemplate, validation = null) {
   if (!container) return;
   const rows = filing.holdings || [];
   const s = filing.signature;
   const d = filing.partFDoc;
 
-  const rowHtml = rows.map((r, i) => `
+  const rowHtml = rows.map((r, i) => {
+    const advOpen = shouldOpenHoldingAdv(r, i, validation);
+    const liqDis = r.liquidityMode === 'BUCKETS' ? '' : ' disabled';
+    const debtDis = r.includeDebtSec ? '' : ' disabled';
+    const cashDis = r.isCashCollateral === 'Y' ? '' : ' disabled';
+    const nonCashDis = r.isNonCashCollateral === 'Y' ? '' : ' disabled';
+    const loanDis = r.isLoanByFund === 'Y' ? '' : ' disabled';
+    return `
     <tr>
       <td data-label="Issuer / Title">
         <div class="cell-stack">
@@ -69,7 +89,35 @@ export function renderHoldingsTab(container, filing, markDirty, showNotice, onDo
       <td data-label="Action">
         <button type="button" class="btn btn-sm btn-danger" data-del-h="${i}">Remove</button>
       </td>
-    </tr>`).join('');
+    </tr>
+    <tr class="holding-adv-row">
+      <td colspan="7" class="holding-adv-cell">
+        <details class="details-box holding-adv"${advOpen ? ' open' : ''}>
+          <summary>Row #${i + 1} Advanced Part C Fields — C.1 Other ID, C.2/C.5/C.6 Geo &amp; Restricted, C.7 LLI/ILI, C.9 Flags, C.12 Lending &amp; Out-of-MVP</summary>
+          <div class="form-grid-4 mt-12">
+            <div class="field"><label>C.1 Other ID</label><input data-h="${i}.otherId" value="${esc(r.otherId)}" placeholder="Other Identifier" maxlength="150"></div>
+            <div class="field"><label>C.1 Other ID Desc</label><input data-h="${i}.otherIdDesc" value="${esc(r.otherIdDesc)}" placeholder="Other ID Description" maxlength="150"></div>
+            <div class="field"><label>C.5.b Other Country</label><select data-h="${i}.invOthCountry">${optsHtml(QUICK_COUNTRIES, r.invOthCountry, true, '— None —')}</select></div>
+            <div class="field"><label>C.2.e 80% Basket</label><select data-h="${i}.isIncluded80Pct">${optsHtml(YES_NO, r.isIncluded80Pct, true, '— Omit —')}</select></div>
+            <div class="field"><label>C.6 Restricted Sec</label><select data-h="${i}.isRestrictedSec">${optsHtml(YES_NO, r.isRestrictedSec)}</select></div>
+            <div class="field"><label>C.7 LLI %</label><input data-h="${i}.liqLli" value="${esc(r.liqLli)}" placeholder="LLI %" inputmode="decimal"${liqDis}></div>
+            <div class="field"><label>C.7 ILI %</label><input data-h="${i}.liqIli" value="${esc(r.liqIli)}" placeholder="ILI %" inputmode="decimal"${liqDis}></div>
+            <div class="field"><label>C.7.b Circumstance</label><select data-h="${i}.liqCircumstance"${liqDis}>${optsHtml(LIQUIDITY_CIRCUMSTANCES, r.liqCircumstance, true, '— None —')}</select></div>
+            <div class="field"><label>C.9 In Default</label><select data-h="${i}.isDefault"${debtDis}>${optsHtml(YES_NO, r.isDefault)}</select></div>
+            <div class="field"><label>C.9 Int in Arrears</label><select data-h="${i}.areIntrstPmntsInArrs"${debtDis}>${optsHtml(YES_NO, r.areIntrstPmntsInArrs)}</select></div>
+            <div class="field"><label>C.9 Paid-in-Kind</label><select data-h="${i}.isPaidKind"${debtDis}>${optsHtml(YES_NO, r.isPaidKind)}</select></div>
+            <div class="field"><label>C.12 Cash Collateral</label><select data-h="${i}.isCashCollateral" data-rerender="1">${optsHtml(YES_NO, r.isCashCollateral)}</select></div>
+            <div class="field"><label>C.12 Cash Collat USD</label><input data-h="${i}.cashCollateralVal" value="${esc(r.cashCollateralVal)}" placeholder="Cash Collat USD" inputmode="decimal"${cashDis}></div>
+            <div class="field"><label>C.12 Non-Cash Collat</label><select data-h="${i}.isNonCashCollateral" data-rerender="1">${optsHtml(YES_NO, r.isNonCashCollateral)}</select></div>
+            <div class="field"><label>C.12 Non-Cash USD</label><input data-h="${i}.nonCashCollateralVal" value="${esc(r.nonCashCollateralVal)}" placeholder="Non-Cash Collat USD" inputmode="decimal"${nonCashDis}></div>
+            <div class="field"><label>C.12 Loan By Fund</label><select data-h="${i}.isLoanByFund" data-rerender="1">${optsHtml(YES_NO, r.isLoanByFund)}</select></div>
+            <div class="field"><label>C.12 Loan Value USD</label><input data-h="${i}.loanVal" value="${esc(r.loanVal)}" placeholder="On-Loan Value USD" inputmode="decimal"${loanDis}></div>
+            <div class="field"><label>Out-of-MVP Flag (Clear to Resolve)</label><input data-h="${i}.outOfMvpFlag" value="${esc(r.outOfMvpFlag)}" placeholder="Empty (MVP compliant)"></div>
+          </div>
+        </details>
+      </td>
+    </tr>`;
+  }).join('');
 
   container.innerHTML = `
   <div class="card">

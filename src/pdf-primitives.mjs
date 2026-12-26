@@ -1,4 +1,4 @@
-// NPORTXML Local v1.0.0 — Pure-JS %PDF-1.4 A4 Vector Primitives (595.28 x 841.89 pt, 0 dependencies).
+// NPORTXML Local v1.0.1 — Pure-JS %PDF-1.4 A4 Vector Primitives (595.28 x 841.89 pt, 0 dependencies).
 // Exact Adobe Standard 14 Type1 AFM glyph widths for right-aligned BigInt totals & wrapTextToWidth (maxX1 <= 571.0 pt).
 
 export const PAGE_W = 595.28;

@@ -1,4 +1,4 @@
-// NPORTXML Local v1.0.0 — 4 Compliant Synthetic Presets (RFC 2606 @example.com, Masked Demo CCC, .NET 5-XSD Verified).
+// NPORTXML Local v1.0.1 — 4 Compliant Synthetic Presets (RFC 2606 @example.com, Masked Demo CCC, .NET 5-XSD Verified).
 import { createEmptyFiling, createEmptyHolding } from './nport-state.mjs';
 
 export const PRESET_META = Object.freeze([

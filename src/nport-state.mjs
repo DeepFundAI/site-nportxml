@@ -1,4 +1,4 @@
-// NPORTXML Local v1.0.0 — Canonical Filing State Factory & Single-Boolean Transition Helpers (Zero UI Deadlock).
+// NPORTXML Local v1.0.1 — Canonical Filing State Factory & Single-Boolean Transition Helpers (Zero UI Deadlock).
 import { isAmendmentType, isConfidentialType } from './sec-nport-spec.mjs';
 
 export function createEmptyHolding() {

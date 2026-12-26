@@ -1,4 +1,4 @@
-// NPORTXML Local v1.0.0 — Auditable Unicode & Format Auto-Rescue (Never Silently Strips Residual Non-ASCII).
+// NPORTXML Local v1.0.1 — Auditable Unicode & Format Auto-Rescue (Never Silently Strips Residual Non-ASCII).
 import { tryRescueDecimal24, tryRescueIsoDate, maskCcc } from './nport-math-pii.mjs';
 import { normalizeUsStateCode } from './sec-geo-currency.mjs';
 import { syncConditionalFields } from './nport-state.mjs';
@@ -91,6 +91,13 @@ export function rescueNportFiling(filing) {
   applyText(h, 'fileNumber', 'header', rescues, true);
   applyText(h, 'contactName', 'header', rescues);
   applyText(h, 'contactPhone', 'header', rescues);
+  if (h.includeContact && /^\+\d/.test(String(h.contactPhone ?? ''))) {
+    const rawPhone = String(h.contactPhone);
+    const body = rawPhone.slice(1);
+    const rescuedPhone = (`00${body}`).length <= 20 ? `00${body}` : body;
+    h.contactPhone = rescuedPhone;
+    logRescue(rescues, 'PHONE_PREFIX_RESCUE', 'header', 'contactPhone', rawPhone, rescuedPhone, 'Replaced leading + with EDGAR_PHONE_TYPE-safe international prefix');
+  }
   applyText(h, 'contactEmail', 'header', rescues);
   h.notificationEmails = (h.notificationEmails || []).map((em, i) => {
     const { after, changed } = rescueText(em);
